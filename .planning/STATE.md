@@ -11,21 +11,21 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 
 | Phase | Status | Progress |
 |-------|--------|----------|
-| 1 — Market Engine & Portfolio Core | ● In Progress | 20% (1/5 plans) |
+| 1 — Market Engine & Portfolio Core | ● In Progress | 40% (2/5 plans) |
 | 2 — AI Agent Swarm | ○ Pending | 0% |
 | 3 — Dashboard & Interactions | ○ Pending | 0% |
 
 **Overall:** 0/3 phases complete
 
-**Current Plan:** 01-01 (Data Foundation) ✅ Complete
-**Next Plan:** 01-02 (Market Simulator)
+**Current Plan:** 01-02 (Market Simulator & Portfolio) ✅ Complete
+**Next Plan:** 01-03 (Agent Integration)
 
 ## Current Session
 
-- **Started:** 2026-02-12T23:16:36Z
-- **Last checkpoint:** 2026-02-12T23:18:00Z
+- **Started:** 2026-02-12T18:40:18Z
+- **Last checkpoint:** 2026-02-12T18:42:21Z
 - **Time budget:** ~3 hours
-- **Stopped at:** Completed 01-01-PLAN.md
+- **Stopped at:** Completed 01-02-PLAN.md
 
 ## Decisions Made
 
@@ -36,11 +36,20 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 - Dual volatility windows (7d/30d) for multi-timeframe risk assessment
 - Long-term trend indicator (SMA-200) for strategic positioning
 
+### Phase 01 Plan 02 (Market Simulator & Portfolio)
+- Remove ALL event injection - backtesting uses real historical data only
+- Agents specify allocation percentages, portfolio converts to trades with MAX_POSITION_PCT clamping
+- BTC buy-and-hold benchmark tracked alongside portfolio for alpha calculation
+- Use 365 days for annualization (crypto trades 24/7)
+- Professional metrics for Fintech audience: Sharpe, Sortino, Calmar, VaR, alpha
+
 ## Performance Metrics
 
 | Plan | Duration | Tasks | Files | Completed |
 |------|----------|-------|-------|-----------|
 | 01-01 | 1m 24s | 2 | 2 | 2026-02-12 |
+| 01-02 | 2m 3s | 2 | 2 | 2026-02-12 |
 
 ---
-*Last updated: 2026-02-12T23:18:00Z after completing 01-01-PLAN.md*
+*Last updated: 2026-02-12T18:42:21Z after completing 01-02-PLAN.md*
+
