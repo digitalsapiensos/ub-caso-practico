@@ -3,7 +3,7 @@
 import requests
 import pandas as pd
 import numpy as np
-from datetime import datetime
+
 from config import CRYPTO_SYMBOLS, CRYPTO_LABELS, HISTORY_DAYS, CONTEXT_WINDOW_DAYS
 
 

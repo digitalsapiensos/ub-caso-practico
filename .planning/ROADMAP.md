@@ -16,8 +16,10 @@
 **Plans:** 2 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — Rewrite config + data fetcher (5 assets, 5-year CoinGecko OHLCV, technical indicators)
-- [ ] 01-02-PLAN.md — Rewrite simulator (pure historical replay) + portfolio (benchmark tracking, professional metrics)
+- [x] 01-01-PLAN.md — Rewrite config + data fetcher (5 assets, 5-year CoinGecko OHLCV, technical indicators)
+- [x] 01-02-PLAN.md — Rewrite simulator (pure historical replay) + portfolio (benchmark tracking, professional metrics)
+
+**Status:** ✓ Complete (2026-02-12)
 
 **Success Criteria:**
 1. Historical crypto price data (BTC, ETH, SOL, BNB, XRP) — 5 years fetched from CoinGecko
