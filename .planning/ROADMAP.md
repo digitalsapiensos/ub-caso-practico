@@ -44,6 +44,12 @@ Plans:
 
 **Requirements:** AGT-01, AGT-02, AGT-03, AGT-04, AGT-05, AGT-06, PRT-03
 
+**Plans:** 2 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — Align base agent + 4 specialist agents with Phase 1 data structures and allocation-percentage prompts
+- [ ] 02-02-PLAN.md — Rewrite swarm orchestration with allocation-based output, veto enforcement, and dashboard-ready round data
+
 **Success Criteria:**
 1. Each agent calls Gemini API with market context and produces structured analysis
 2. Agents run in rounds: individual analysis → shared discussion → final decision
@@ -52,6 +58,7 @@ Plans:
 5. Multi-agent consensus mechanism produces actionable trade decisions
 
 **Deliverables:**
+- `agents/__init__.py` — Clean imports for all agent classes
 - `agents/base_agent.py` — Base agent with Gemini integration
 - `agents/macro_analyst.py` — Macro trend analysis agent
 - `agents/quant_analyst.py` — Quantitative analysis agent
