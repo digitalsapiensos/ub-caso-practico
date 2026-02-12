@@ -4,7 +4,6 @@ from agents.macro_analyst import MacroAnalyst
 from agents.quant_analyst import QuantAnalyst
 from agents.risk_manager import RiskManager
 from agents.portfolio_manager import PortfolioManager
-from portfolio.portfolio import Trade
 
 
 class AgentSwarm:
@@ -21,16 +20,29 @@ class AgentSwarm:
         """Run a full agent decision round.
 
         Flow:
-        1. Macro + Quant analyze independently (Round 1)
-        2. Risk Manager reviews their proposals (Round 2)
-        3. Portfolio Manager makes final decision considering all views (Round 3)
+        1. Macro + Quant analyze independently (Phase 1)
+        2. Risk Manager reviews their proposals (Phase 2)
+        3. Portfolio Manager makes final decision considering all views (Phase 3)
+
+        Returns:
+            dict with:
+                - phase_1_analysis: [macro_view, quant_view]
+                - phase_2_risk: risk_view
+                - phase_3_decision: pm_decision
+                - allocations: allocation dict {symbol: pct} summing to 100
+                - consensus: consensus dict
+                - vetoed: bool
+                - veto_reason: str
+                - events: list of event dicts
         """
         round_data = {
             "phase_1_analysis": [],
             "phase_2_risk": None,
             "phase_3_decision": None,
-            "trades": [],
+            "allocations": {},
             "consensus": None,
+            "vetoed": False,
+            "veto_reason": "",
             "events": [],
         }
 
@@ -41,7 +53,7 @@ class AgentSwarm:
         round_data["phase_1_analysis"] = [macro_view, quant_view]
         round_data["events"].append({
             "type": "analysis",
-            "message": f"🌍 Macro Analyst and 📊 Quant Analyst completed independent analysis",
+            "message": "🌍 Macro Analyst and 📊 Quant Analyst completed independent analysis",
         })
 
         # Phase 2: Risk Manager reviews
@@ -54,6 +66,9 @@ class AgentSwarm:
         round_data["phase_2_risk"] = risk_view
 
         veto = risk_view.get("veto", False)
+        round_data["vetoed"] = veto
+        round_data["veto_reason"] = risk_view.get("veto_reason", "")
+
         if veto:
             round_data["events"].append({
                 "type": "veto",
@@ -74,9 +89,9 @@ class AgentSwarm:
         )
         round_data["phase_3_decision"] = pm_decision
 
-        # Generate trades from PM decision
-        trades = self._generate_trades(pm_decision, risk_view, market_snapshot)
-        round_data["trades"] = trades
+        # Extract allocations from PM decision (replaces _generate_trades)
+        allocations = self._extract_allocations(pm_decision, risk_view)
+        round_data["allocations"] = allocations
 
         # Determine consensus
         recommendations = [
@@ -96,77 +111,77 @@ class AgentSwarm:
         self.round_history.append(round_data)
         return round_data
 
-    def _generate_trades(self, pm_decision: dict, risk_view: dict,
-                         market_snapshot: dict) -> list[Trade]:
-        """Convert PM decision into executable trades."""
-        trades_data = pm_decision.get("trades", [])
-        veto = risk_view.get("veto", False)
-        trades = []
+    def _extract_allocations(self, pm_decision: dict, risk_view: dict) -> dict:
+        """Extract allocation percentages from PM decision, applying risk caps and veto.
 
-        for t in trades_data:
-            symbol = t.get("symbol", "BTC")
-            action = t.get("action", "hold")
-            if action == "hold":
-                continue
+        Args:
+            pm_decision: Portfolio Manager's decision dict
+            risk_view: Risk Manager's assessment dict
 
-            alloc_pct = t.get("allocation_pct", 5)
-            price = market_snapshot.get(symbol, {}).get("price", 0)
+        Returns:
+            dict mapping symbols to allocation percentages (summing to 100)
+        """
+        # If vetoed, return all-cash allocation
+        if risk_view.get("veto", False):
+            return {"CASH": 100}
 
-            if price <= 0:
-                continue
+        # Extract allocations from PM decision
+        allocations = pm_decision.get("allocations", {})
 
-            amount_usd = alloc_pct * 10000  # rough scaling
-            quantity = amount_usd / price
-
-            trade = Trade(
-                step=0,  # filled by caller
-                action=action,
-                symbol=symbol,
-                amount_usd=amount_usd,
-                price=price,
-                quantity=quantity,
-                agent="Portfolio Manager",
-                reasoning=t.get("reason", ""),
-                vetoed=veto,
-                veto_reason=risk_view.get("veto_reason", "") if veto else "",
-            )
-            trades.append(trade)
-
-        # If no explicit trades but recommendation is clear, create one
-        if not trades and not veto:
-            rec = pm_decision.get("recommendation", "hold")
+        # Fallback: if PM didn't provide allocations, construct from targets
+        if not allocations:
             targets = pm_decision.get("targets", {})
-            if rec in ("buy", "strong_buy") and targets:
-                for symbol, pct in targets.items():
-                    if symbol in market_snapshot and pct > 0:
-                        price = market_snapshot[symbol]["price"]
-                        amount = pct * 10000
-                        trades.append(Trade(
-                            step=0,
-                            action="buy",
-                            symbol=symbol,
-                            amount_usd=amount,
-                            price=price,
-                            quantity=amount / price,
-                            agent="Portfolio Manager",
-                            reasoning=f"Target allocation: {pct}%",
-                        ))
-            elif rec in ("sell", "strong_sell") and targets:
-                for symbol, pct in targets.items():
-                    if symbol in market_snapshot and pct < 10:
-                        price = market_snapshot[symbol]["price"]
-                        trades.append(Trade(
-                            step=0,
-                            action="sell",
-                            symbol=symbol,
-                            amount_usd=0,
-                            price=price,
-                            quantity=1e18,  # sell all — portfolio caps it
-                            agent="Portfolio Manager",
-                            reasoning=f"Reducing position in {symbol}",
-                        ))
+            if targets:
+                # Treat targets as allocation percentages
+                allocations = targets.copy()
+                # Ensure CASH is present
+                total = sum(allocations.values())
+                if total < 100:
+                    allocations["CASH"] = 100 - total
+                elif total > 100:
+                    # Normalize to 100
+                    scale = 100 / total
+                    allocations = {k: v * scale for k, v in allocations.items()}
+            else:
+                # No allocations or targets, default to all cash
+                return {"CASH": 100}
 
-        return trades
+        # Apply risk manager's max_allocations as caps
+        max_allocations = risk_view.get("max_allocations", {})
+        if max_allocations:
+            capped = {}
+            for symbol, pm_alloc in allocations.items():
+                if symbol in max_allocations:
+                    # Cap at risk manager's limit
+                    capped[symbol] = min(pm_alloc, max_allocations[symbol])
+                else:
+                    # No cap specified, use PM allocation
+                    capped[symbol] = pm_alloc
+            allocations = capped
+
+        # Normalize to ensure sum is exactly 100
+        total = sum(allocations.values())
+        if total > 0:
+            # Scale to 100
+            allocations = {k: (v / total) * 100 for k, v in allocations.items()}
+        else:
+            # All allocations were zero, default to CASH
+            return {"CASH": 100}
+
+        # Add CASH to ensure we have 100%
+        if "CASH" not in allocations:
+            allocations["CASH"] = 100 - sum(allocations.values())
+
+        # Final normalization pass (handle floating point errors)
+        total = sum(allocations.values())
+        if abs(total - 100) > 0.01:
+            # Adjust CASH to make it exactly 100
+            if "CASH" in allocations:
+                allocations["CASH"] += (100 - total)
+            else:
+                allocations["CASH"] = 100 - sum(v for k, v in allocations.items() if k != "CASH")
+
+        return allocations
 
     def _calculate_consensus(self, recommendations: list[str]) -> dict:
         """Calculate consensus level from agent recommendations."""
@@ -192,7 +207,7 @@ class AgentSwarm:
         states = []
         for agent in self.agents:
             last = agent.last_analysis or {}
-            states.append({
+            state = {
                 "name": agent.name,
                 "emoji": agent.emoji,
                 "role": agent.role,
@@ -200,10 +215,17 @@ class AgentSwarm:
                 "confidence": last.get("confidence", 0),
                 "thinking": last.get("thinking", "Awaiting market data..."),
                 "risk_assessment": last.get("risk_assessment", ""),
-            })
+            }
+            # Add allocations if available
+            if "allocations" in last:
+                state["allocations"] = last["allocations"]
+            if "max_allocations" in last:
+                state["max_allocations"] = last["max_allocations"]
+            states.append(state)
         return states
 
     def reset(self):
+        """Reset all agents and round history."""
         for agent in self.agents:
             agent.last_analysis = None
             agent.history = []
