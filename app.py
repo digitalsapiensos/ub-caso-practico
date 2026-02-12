@@ -19,6 +19,12 @@ from dashboard.components import (
     render_market_chart,
     render_allocation_chart,
     render_activity_feed,
+    render_hive_visualization,
+    render_market_chart_with_indicators,
+    render_dao_vote_chart,
+    render_progress_bar,
+    render_veto_banner,
+    render_secondary_metrics,
 )
 
 # --- Page Config ---
@@ -292,23 +298,15 @@ with m6:
     html = render_metric_card("Round", str(st.session_state.current_step))
     st.markdown(html, unsafe_allow_html=True)
 
-# Secondary metrics row
-st.markdown('<div class="secondary-metrics">', unsafe_allow_html=True)
-st.markdown(f'''
-    <div class="mini-metric">
-        <div class="label">Sortino</div>
-        <div>{metrics.get("sortino", 0):.2f}</div>
-    </div>
-    <div class="mini-metric">
-        <div class="label">Alpha</div>
-        <div>{metrics.get("alpha", 0):.2f}%</div>
-    </div>
-    <div class="mini-metric">
-        <div class="label">VaR 95%</div>
-        <div>{metrics.get("var_95", 0):.2f}%</div>
-    </div>
-''', unsafe_allow_html=True)
-st.markdown('</div>', unsafe_allow_html=True)
+# Secondary metrics row (using new component)
+if st.session_state.portfolio.history:
+    st.markdown(render_secondary_metrics(metrics), unsafe_allow_html=True)
+
+# Progress bar
+if st.session_state.simulator:
+    progress = st.session_state.simulator.get_progress()
+    if progress["total_steps"] > 0:
+        st.markdown(render_progress_bar(progress), unsafe_allow_html=True)
 
 st.markdown("<br>", unsafe_allow_html=True)
 
@@ -321,17 +319,42 @@ with col_agents:
 
     agent_states = st.session_state.swarm.get_agent_states()
 
+    # Hive node graph
+    consensus = None
+    if st.session_state.round_results:
+        last_round = st.session_state.round_results[-1]
+        consensus = last_round.get("consensus")
+
+    hive_fig = render_hive_visualization(agent_states, consensus)
+    st.plotly_chart(hive_fig, use_container_width=True, key="hive_graph")
+
+    # Veto banner (if last round was vetoed)
+    if st.session_state.round_results:
+        last = st.session_state.round_results[-1]
+        if last.get("vetoed"):
+            st.markdown(render_veto_banner(last.get("veto_reason", "Risk limit exceeded")), unsafe_allow_html=True)
+
     # Consensus indicator
     if st.session_state.round_results:
         last_round = st.session_state.round_results[-1]
-        consensus = last_round.get("consensus", {})
-        html = render_consensus_box(consensus)
+        consensus_data = last_round.get("consensus", {})
+        html = render_consensus_box(consensus_data)
         st.markdown(html, unsafe_allow_html=True)
 
-    # Agent cards
+    # Agent cards with allocations
     for agent in agent_states:
         html = render_agent_card(agent, get_recommendation_badge)
         st.markdown(html, unsafe_allow_html=True)
+
+        # Show allocation chips if present
+        alloc = agent.get("allocations", {})
+        if alloc:
+            chips_html = '<div class="agent-allocations">'
+            for sym, pct in alloc.items():
+                if pct > 0:
+                    chips_html += f'<span class="alloc-chip">{sym}: {pct:.0f}%</span>'
+            chips_html += '</div>'
+            st.markdown(chips_html, unsafe_allow_html=True)
 
 
 # --- Column 2: Market & Portfolio Charts ---
@@ -342,8 +365,20 @@ with col_market:
 
     with tab_market:
         if st.session_state.market_data:
-            fig = render_market_chart(st.session_state.market_data, st.session_state.current_step)
-            st.plotly_chart(fig, use_container_width=True)
+            # Asset selector for detailed view
+            asset_options = list(st.session_state.market_data.keys())
+            selected_asset = st.selectbox("Asset", asset_options, key="market_asset_select")
+
+            # Multi-asset overview
+            overview_fig = render_market_chart(st.session_state.market_data, st.session_state.current_step)
+            st.plotly_chart(overview_fig, use_container_width=True)
+
+            # Single-asset detail with indicators
+            st.caption(f"{selected_asset} with SMA indicators")
+            detail_fig = render_market_chart_with_indicators(
+                st.session_state.market_data, st.session_state.current_step, selected_asset
+            )
+            st.plotly_chart(detail_fig, use_container_width=True)
 
     with tab_portfolio:
         if st.session_state.portfolio.history:
@@ -408,6 +443,10 @@ with col_feed:
                             st.session_state.dao.vote(p["id"], False, token_weight=50)
                             st.rerun()
                 st.divider()
+
+            # Vote distribution chart
+            vote_fig = render_dao_vote_chart(proposals)
+            st.plotly_chart(vote_fig, use_container_width=True)
         else:
             st.markdown(
                 '<p style="color: #4a4a6a; text-align: center;">No proposals yet</p>',
