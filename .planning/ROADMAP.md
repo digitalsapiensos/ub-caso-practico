@@ -7,23 +7,30 @@
 
 ## Phase 1: Market Engine & Portfolio Core
 
-**Goal:** Working market data pipeline and portfolio tracker — the foundation everything else builds on.
+**Goal:** Backtesting foundation: 5 years of real OHLCV data for 5 crypto assets, pure historical replay simulator, and portfolio tracker with professional metrics and BTC buy-and-hold benchmark comparison.
 
 **Time:** ~45 min
 
 **Requirements:** MKT-01, MKT-02, MKT-04, PRT-01, PRT-02
 
+**Plans:** 2 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — Rewrite config + data fetcher (5 assets, 5-year CoinGecko OHLCV, technical indicators)
+- [ ] 01-02-PLAN.md — Rewrite simulator (pure historical replay) + portfolio (benchmark tracking, professional metrics)
+
 **Success Criteria:**
-1. Historical crypto price data (BTC, ETH, SOL) fetched and stored in memory
-2. Market simulator can step through time periods with configurable speed
-3. Portfolio tracks positions, cash balance, and calculates PnL/Sharpe/drawdown
-4. Basic data structures ready for agent consumption
+1. Historical crypto price data (BTC, ETH, SOL, BNB, XRP) — 5 years fetched from CoinGecko
+2. Market simulator replays historical data step-by-step (daily/weekly) with no event injection
+3. Portfolio tracks positions, cash, calculates Sharpe/Sortino/VaR/drawdown/Calmar/alpha
+4. BTC buy-and-hold benchmark tracked for performance comparison
+5. Data structures ready for agent consumption (allocation-percentage-based trades)
 
 **Deliverables:**
-- `market/data_fetcher.py` — Fetch historical prices from CoinGecko API
-- `market/simulator.py` — Market state engine with time-stepping
-- `portfolio/portfolio.py` — Portfolio manager with metrics calculation
-- `config.py` — Central configuration (API keys, parameters)
+- `config.py` — Central configuration (5 assets, 5-year history, backtesting params)
+- `market/data_fetcher.py` — Fetch 5-year OHLCV from CoinGecko with technical indicators
+- `market/simulator.py` — Pure historical replay engine with time-stepping
+- `portfolio/portfolio.py` — Portfolio manager with benchmark and professional metrics
 
 ---
 
@@ -64,7 +71,7 @@
 1. Dark-themed dashboard with professional financial aesthetic
 2. Live agent feed showing reasoning, debates, vetoes, and consensus in real-time
 3. Market price charts with indicators and portfolio performance graphs
-4. Interactive controls: simulation speed, event injection, risk parameter adjustment
+4. Interactive controls: simulation speed, start date, risk parameter adjustment
 5. DAO governance panel with voting simulation
 6. Agent "hive" visualization showing agent states and interactions
 
@@ -80,7 +87,7 @@
 
 | # | Phase | Goal | Requirements | Time |
 |---|-------|------|--------------|------|
-| 1 | Market Engine & Portfolio Core | Data pipeline + portfolio tracking | MKT-01,02,04 PRT-01,02 | ~45min |
+| 1 | Market Engine & Portfolio Core | Data pipeline + portfolio tracking + benchmark | MKT-01,02,04 PRT-01,02 | ~45min |
 | 2 | AI Agent Swarm | Gemini-powered multi-agent system | AGT-01-06 PRT-03 | ~1h |
 | 3 | Dashboard & Interactions | Visual dashboard + controls + DAO | MKT-03 PRT-04 DAO-01-03 DSH-01-06 | ~1h15 |
 
