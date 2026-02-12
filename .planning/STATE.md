@@ -12,20 +12,20 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 | Phase | Status | Progress |
 |-------|--------|----------|
 | 1 — Market Engine & Portfolio Core | ✓ Complete | 100% (2/2 plans) |
-| 2 — AI Agent Swarm | ⚡ In Progress | 50% (1/2 plans) |
+| 2 — AI Agent Swarm | ✓ Complete | 100% (2/2 plans) |
 | 3 — Dashboard & Interactions | ○ Pending | 0% |
 
-**Overall:** 1/3 phases complete, 1 in progress
+**Overall:** 2/3 phases complete
 
-**Last Completed:** Phase 02 Plan 01 (agent alignment)
-**Next Action:** Execute Phase 02 Plan 02 (swarm orchestrator)
+**Last Completed:** Phase 02 Plan 02 (swarm orchestrator)
+**Next Action:** Begin Phase 03 (Dashboard & Interactions)
 
 ## Current Session
 
 - **Started:** 2026-02-12T18:40:18Z
-- **Last checkpoint:** 2026-02-12T18:57:57Z
+- **Last checkpoint:** 2026-02-12T19:02:20Z
 - **Time budget:** ~3 hours
-- **Stopped at:** Completed 02-01-PLAN.md
+- **Stopped at:** Completed 02-02-PLAN.md (Phase 2 Complete)
 
 ## Decisions Made
 
@@ -50,6 +50,13 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 - RiskManager uses max_allocations + veto instead of direct trades
 - PortfolioManager's allocations dict is the final executable decision
 
+### Phase 02 Plan 02 (Swarm Orchestrator)
+- Swarm produces allocation dicts, not Trade objects
+- Risk Manager veto enforced by returning all-cash allocation
+- Risk Manager max_allocations applied as per-asset caps
+- Multi-pass normalization ensures allocations sum to exactly 100
+- Round data structure captures all reasoning for dashboard display
+
 ## Performance Metrics
 
 | Plan | Duration | Tasks | Files | Completed |
@@ -57,6 +64,7 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 | 01-01 | 1m 24s | 2 | 2 | 2026-02-12 |
 | 01-02 | 2m 3s | 2 | 2 | 2026-02-12 |
 | 02-01 | 3m 24s | 2 | 6 | 2026-02-12 |
+| 02-02 | 1m 31s | 1 | 1 | 2026-02-12 |
 
 ---
-*Last updated: 2026-02-12T18:57:57Z after completing 02-01-PLAN.md*
+*Last updated: 2026-02-12T19:02:20Z after completing 02-02-PLAN.md*
