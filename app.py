@@ -96,6 +96,11 @@ with st.sidebar:
         st.success("Data loaded!")
         st.rerun()
 
+    run_btn = False
+    reset_btn = False
+    auto_run = False
+    auto_rounds = 5
+
     if st.session_state.initialized:
         st.markdown("---")
         st.markdown("### 🎮 Simulation")

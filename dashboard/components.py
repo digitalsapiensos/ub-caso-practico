@@ -280,7 +280,7 @@ def render_activity_feed(feed: list[dict], max_items: int = 20) -> str:
     return "".join(html_parts)
 
 
-def render_hive_visualization(agent_states: list[dict], consensus: dict = None) -> go.Figure:
+def render_hive_visualization(agent_states: list[dict], consensus: dict | None = None) -> go.Figure:
     """Render agent hive as a node graph visualization.
 
     Args:
