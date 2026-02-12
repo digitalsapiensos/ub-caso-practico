@@ -47,8 +47,10 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Align base agent + 4 specialist agents with Phase 1 data structures and allocation-percentage prompts
-- [ ] 02-02-PLAN.md — Rewrite swarm orchestration with allocation-based output, veto enforcement, and dashboard-ready round data
+- [x] 02-01-PLAN.md — Align base agent + 4 specialist agents with Phase 1 data structures and allocation-percentage prompts
+- [x] 02-02-PLAN.md — Rewrite swarm orchestration with allocation-based output, veto enforcement, and dashboard-ready round data
+
+**Status:** ✓ Complete (2026-02-12)
 
 **Success Criteria:**
 1. Each agent calls Gemini API with market context and produces structured analysis
