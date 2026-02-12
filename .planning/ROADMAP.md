@@ -78,6 +78,12 @@ Plans:
 
 **Requirements:** MKT-03, PRT-04, DAO-01, DAO-02, DAO-03, DSH-01, DSH-02, DSH-03, DSH-04, DSH-05, DSH-06
 
+**Plans:** 2 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — Fix broken app.py (reconcile with Phase 1/2 APIs), create dashboard/components.py
+- [ ] 03-02-PLAN.md — Enhanced visualizations (hive graph, indicator overlays, benchmark chart, DAO vote chart, progress bar)
+
 **Success Criteria:**
 1. Dark-themed dashboard with professional financial aesthetic
 2. Live agent feed showing reasoning, debates, vetoes, and consensus in real-time
