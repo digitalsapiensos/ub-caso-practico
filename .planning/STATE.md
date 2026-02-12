@@ -5,7 +5,7 @@
 See: .planning/PROJECT.md (updated 2026-02-12)
 
 **Core value:** Visually observe and interact with a multi-agent AI swarm making crypto investment decisions
-**Current focus:** Phase 2 — AI Agent Swarm
+**Current focus:** Phase 3 — Dashboard & Interactions
 
 ## Progress
 
@@ -13,19 +13,19 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 |-------|--------|----------|
 | 1 — Market Engine & Portfolio Core | ✓ Complete | 100% (2/2 plans) |
 | 2 — AI Agent Swarm | ✓ Complete | 100% (2/2 plans) |
-| 3 — Dashboard & Interactions | ○ Pending | 0% |
+| 3 — Dashboard & Interactions | ○ In Progress | 33% (1/3 plans) |
 
-**Overall:** 2/3 phases complete
+**Overall:** 2/3 phases complete, 1 in progress
 
-**Last Completed:** Phase 02 Plan 02 (swarm orchestrator)
-**Next Action:** Begin Phase 03 (Dashboard & Interactions)
+**Last Completed:** Phase 03 Plan 01 (dashboard API reconciliation)
+**Next Action:** Continue Phase 03 Plan 02 (interactive features)
 
 ## Current Session
 
 - **Started:** 2026-02-12T18:40:18Z
-- **Last checkpoint:** 2026-02-12T19:02:20Z
+- **Last checkpoint:** 2026-02-12T19:21:49Z
 - **Time budget:** ~3 hours
-- **Stopped at:** Completed 02-02-PLAN.md (Phase 2 Complete)
+- **Stopped at:** Completed 03-01-PLAN.md (Dashboard API Reconciliation)
 
 ## Decisions Made
 
@@ -57,6 +57,11 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 - Multi-pass normalization ensures allocations sum to exactly 100
 - Round data structure captures all reasoning for dashboard display
 
+### Phase 03 Plan 01 (Dashboard API Reconciliation)
+- Remove event injection UI - PRESET_EVENTS removed in Phase 01
+- Extract all chart rendering to dashboard/components.py for reusability
+- Add secondary metrics row for professional quant metrics (Sortino, Alpha, VaR)
+
 ## Performance Metrics
 
 | Plan | Duration | Tasks | Files | Completed |
@@ -65,6 +70,7 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 | 01-02 | 2m 3s | 2 | 2 | 2026-02-12 |
 | 02-01 | 3m 24s | 2 | 6 | 2026-02-12 |
 | 02-02 | 1m 31s | 1 | 1 | 2026-02-12 |
+| 03-01 | 5m 48s | 2 | 3 | 2026-02-12 |
 
 ---
-*Last updated: 2026-02-12T19:02:20Z after completing 02-02-PLAN.md*
+*Last updated: 2026-02-12T19:21:49Z after completing 03-01-PLAN.md*
