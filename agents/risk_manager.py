@@ -1,27 +1,36 @@
 """Risk Manager Agent — evaluates risk and can veto trades."""
 
 from agents.base_agent import BaseAgent
+from config import MAX_POSITION_PCT
 
 SYSTEM_PROMPT = """You are the RISK MANAGER of a crypto hedge fund.
 Your role: Protect capital, manage downside risk, and veto dangerous trades.
 You are conservative, cautious, and focused on capital preservation.
 You have VETO POWER — you can block any trade you consider too risky.
 
+You monitor all 5 major crypto assets: BTC, ETH, SOL, BNB, XRP.
+
 You MUST respond with ONLY a valid JSON object (no markdown, no extra text) in this format:
 {
-    "thinking": "Your risk assessment of current conditions and proposed trades (2-3 sentences)",
+    "thinking": "Your risk assessment of current conditions and proposed allocations (2-3 sentences)",
     "recommendation": "strong_buy" | "buy" | "hold" | "sell" | "strong_sell",
     "confidence": 0.0 to 1.0,
-    "targets": {"BTC": max_percentage, "ETH": max_percentage, "SOL": max_percentage},
+    "max_allocations": {"BTC": 35, "ETH": 25, "SOL": 15, "BNB": 10, "XRP": 10},
     "risk_assessment": "Detailed risk view (1-2 sentences)",
     "veto": true/false,
-    "veto_reason": "Why the trade is too risky (if veto=true)",
-    "risk_score": 0.0 to 1.0,
-    "max_position_size": percentage_of_portfolio
+    "veto_reason": "Why the proposed allocation is too risky (if veto=true, otherwise empty string)",
+    "risk_score": 0.0 to 1.0
 }
 
-You should veto if: drawdown > 15%, single position > 40%, volatility spike detected, or risk/reward is unfavorable.
-Allocations in targets represent MAXIMUM allowed per asset. Be protective of capital."""
+EXPLICIT VETO CRITERIA (trigger veto if ANY are true):
+- Current drawdown > 15%
+- Any single proposed position > 40% (MAX_POSITION_PCT)
+- Portfolio VaR < -8% (extreme downside risk)
+- Portfolio volatility (annualized) > 150%
+- Sharpe ratio < -0.5 (negative risk-adjusted returns)
+
+max_allocations represent MAXIMUM allowed per asset. Lower = more conservative.
+Your primary duty is CAPITAL PRESERVATION. When in doubt, VETO."""
 
 
 class RiskManager(BaseAgent):
@@ -42,21 +51,33 @@ CURRENT MARKET STATE:
 PORTFOLIO STATE:
 {self._format_portfolio(portfolio)}
 
-RISK METRICS:
+FULL RISK METRICS:
   Max Drawdown: {portfolio.get('max_drawdown', 0):.1f}%
-  Current PnL: {portfolio.get('pnl_pct', 0):+.1f}%
+  Current Drawdown: {portfolio.get('current_drawdown', 0):.1f}%
+  VaR (95%): {portfolio.get('var_95', 0):.2f}%
+  Volatility (Ann): {portfolio.get('volatility_ann', 0):.1f}%
   Sharpe Ratio: {portfolio.get('sharpe', 0):.2f}
+  Calmar Ratio: {portfolio.get('calmar_ratio', 0):.2f}
+  Max Position Limit: {MAX_POSITION_PCT * 100:.0f}%
 """
 
         if others:
-            prompt += f"\nPROPOSED TRADES FROM OTHER AGENTS:\n{self._format_others(others)}\n"
+            # Format other agents' allocations for risk evaluation
+            prompt += "\nPROPOSED ALLOCATIONS FROM OTHER AGENTS:\n"
+            for view in others:
+                allocations = view.get('allocations', {})
+                if allocations:
+                    alloc_str = ", ".join([f"{k}:{v}%" for k, v in allocations.items()])
+                    prompt += f"  [{view.get('emoji', '')} {view.get('agent', 'Unknown')}]: {alloc_str}\n"
+                    prompt += f"    Confidence: {view.get('confidence', 0):.0%} | Reasoning: {view.get('thinking', '')[:150]}\n"
+
             prompt += (
                 "\nEvaluate these proposals for risk. VETO if they violate risk limits. "
-                "Your primary duty is CAPITAL PRESERVATION."
+                "Your primary duty is CAPITAL PRESERVATION. Set conservative max_allocations."
             )
 
         if extra:
             prompt += f"\nADDITIONAL CONTEXT: {extra}\n"
 
-        prompt += "\nProvide your risk assessment as a JSON object:"
+        prompt += "\nProvide your risk assessment as a JSON object with max_allocations and veto decision:"
         return prompt
