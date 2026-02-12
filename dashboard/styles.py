@@ -56,6 +56,28 @@ MAIN_CSS = """
     .negative { color: #ff4444 !important; }
     .neutral { color: #ffaa00 !important; }
 
+    /* Secondary metrics row */
+    .secondary-metrics {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .secondary-metrics .mini-metric {
+        text-align: center;
+        padding: 0.3rem 0.8rem;
+        background: rgba(26, 26, 46, 0.6);
+        border-radius: 6px;
+        font-size: 0.8rem;
+    }
+
+    .secondary-metrics .mini-metric .label {
+        color: #8892b0;
+        font-size: 0.65rem;
+        text-transform: uppercase;
+    }
+
     /* Agent cards */
     .agent-card {
         background: linear-gradient(145deg, #1a1a2e, #0d1b2a);
