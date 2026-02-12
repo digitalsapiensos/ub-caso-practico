@@ -12,20 +12,20 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 | Phase | Status | Progress |
 |-------|--------|----------|
 | 1 — Market Engine & Portfolio Core | ✓ Complete | 100% (2/2 plans) |
-| 2 — AI Agent Swarm | ○ Pending | 0% |
+| 2 — AI Agent Swarm | ⚡ In Progress | 50% (1/2 plans) |
 | 3 — Dashboard & Interactions | ○ Pending | 0% |
 
-**Overall:** 1/3 phases complete
+**Overall:** 1/3 phases complete, 1 in progress
 
-**Last Completed:** Phase 1 (all 2 plans)
-**Next Action:** Plan Phase 2
+**Last Completed:** Phase 02 Plan 01 (agent alignment)
+**Next Action:** Execute Phase 02 Plan 02 (swarm orchestrator)
 
 ## Current Session
 
 - **Started:** 2026-02-12T18:40:18Z
-- **Last checkpoint:** 2026-02-12T18:42:21Z
+- **Last checkpoint:** 2026-02-12T18:57:57Z
 - **Time budget:** ~3 hours
-- **Stopped at:** Completed 01-02-PLAN.md
+- **Stopped at:** Completed 02-01-PLAN.md
 
 ## Decisions Made
 
@@ -43,13 +43,20 @@ See: .planning/PROJECT.md (updated 2026-02-12)
 - Use 365 days for annualization (crypto trades 24/7)
 - Professional metrics for Fintech audience: Sharpe, Sortino, Calmar, VaR, alpha
 
+### Phase 02 Plan 01 (Agent Alignment)
+- Use data['close'] from Phase 1 snapshots, not data['price']
+- Agents produce allocation percentages that sum to 100
+- Portfolio.execute_allocation() handles conversion to trades
+- RiskManager uses max_allocations + veto instead of direct trades
+- PortfolioManager's allocations dict is the final executable decision
+
 ## Performance Metrics
 
 | Plan | Duration | Tasks | Files | Completed |
 |------|----------|-------|-------|-----------|
 | 01-01 | 1m 24s | 2 | 2 | 2026-02-12 |
 | 01-02 | 2m 3s | 2 | 2 | 2026-02-12 |
+| 02-01 | 3m 24s | 2 | 6 | 2026-02-12 |
 
 ---
-*Last updated: 2026-02-12T18:42:21Z after completing 01-02-PLAN.md*
-
+*Last updated: 2026-02-12T18:57:57Z after completing 02-01-PLAN.md*
