@@ -1,11 +1,13 @@
 """Base agent with Gemini LLM integration."""
 
 import json
-from google import genai
-from google.genai import types
+import warnings
+warnings.filterwarnings("ignore", category=FutureWarning)
+
+import google.generativeai as genai
 from config import GEMINI_API_KEY, AGENT_MODEL, AGENT_TEMPERATURE
 
-client = genai.Client(api_key=GEMINI_API_KEY)
+genai.configure(api_key=GEMINI_API_KEY)
 
 
 class BaseAgent:
@@ -14,6 +16,7 @@ class BaseAgent:
         self.role = role
         self.personality = personality
         self.emoji = emoji
+        self.model = genai.GenerativeModel(AGENT_MODEL)
         self.last_analysis = None
         self.history = []
 
@@ -24,10 +27,9 @@ class BaseAgent:
         prompt = self._build_prompt(market_snapshot, portfolio_state, other_agents_views, extra_context)
 
         try:
-            response = client.models.generate_content(
-                model=AGENT_MODEL,
-                contents=prompt,
-                config=types.GenerateContentConfig(
+            response = self.model.generate_content(
+                prompt,
+                generation_config=genai.types.GenerationConfig(
                     temperature=AGENT_TEMPERATURE,
                     max_output_tokens=1024,
                 ),
@@ -63,7 +65,6 @@ class BaseAgent:
 
     def _parse_response(self, text: str) -> dict:
         """Parse LLM response into structured format."""
-        # Try JSON parse first
         try:
             start = text.find("{")
             end = text.rfind("}") + 1
@@ -72,7 +73,6 @@ class BaseAgent:
         except json.JSONDecodeError:
             pass
 
-        # Fallback: extract key fields from text
         return {
             "thinking": text[:500],
             "recommendation": self._extract_recommendation(text),
@@ -94,10 +94,16 @@ class BaseAgent:
         return "hold"
 
     def _format_market(self, market: dict) -> str:
+        """
+        Format market snapshot for agent prompts.
+
+        Uses Phase 1 snapshot keys: close, returns_1d, volatility_7d, volatility_30d,
+        rsi, trend, trend_long, macd, macd_signal, sma_7, sma_30, sma_200.
+        """
         lines = []
         for symbol, data in market.items():
             lines.append(
-                f"  {symbol}: ${data['price']:,.2f} | "
+                f"  {symbol}: ${data['close']:,.2f} | "
                 f"1d: {data['returns_1d']:+.1f}% | "
                 f"Vol7d: {data['volatility_7d']:.1f}% | "
                 f"RSI: {data['rsi']:.0f} | "
@@ -106,12 +112,19 @@ class BaseAgent:
         return "\n".join(lines)
 
     def _format_portfolio(self, portfolio: dict) -> str:
+        """
+        Format portfolio state for agent prompts.
+
+        Displays professional metrics from Portfolio.get_metrics():
+        total_value, pnl_pct, cash, sharpe, max_drawdown, alpha.
+        """
         return (
             f"  Total Value: ${portfolio.get('total_value', 0):,.2f}\n"
             f"  PnL: {portfolio.get('pnl_pct', 0):+.1f}%\n"
             f"  Cash: ${portfolio.get('cash', 0):,.2f}\n"
             f"  Sharpe: {portfolio.get('sharpe', 0):.2f}\n"
-            f"  Max Drawdown: {portfolio.get('max_drawdown', 0):.1f}%"
+            f"  Max Drawdown: {portfolio.get('max_drawdown', 0):.1f}%\n"
+            f"  Alpha vs BTC: {portfolio.get('alpha', 0):+.1f}%"
         )
 
     def _format_others(self, others: list[dict]) -> str:
