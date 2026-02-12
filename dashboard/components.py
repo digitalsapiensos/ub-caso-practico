@@ -278,3 +278,392 @@ def render_activity_feed(feed: list[dict], max_items: int = 20) -> str:
         """)
 
     return "".join(html_parts)
+
+
+def render_hive_visualization(agent_states: list[dict], consensus: dict = None) -> go.Figure:
+    """Render agent hive as a node graph visualization.
+
+    Args:
+        agent_states: List of agent dicts with name, emoji, role, recommendation, confidence
+        consensus: Optional consensus dict with level and strength
+
+    Returns:
+        Plotly Figure with diamond-pattern node layout
+    """
+    # Node positions: diamond pattern (normalized 0-1 coordinates)
+    positions = {
+        "Macro": (0.5, 1.0),
+        "Quant": (1.0, 0.5),
+        "Risk": (0.5, 0.0),
+        "PM": (0.0, 0.5),
+    }
+
+    # Color mapping by recommendation
+    rec_colors = {
+        "buy": "#00ff88",
+        "sell": "#ff4444",
+        "hold": "#ffaa00",
+        "veto": "#ff0000",
+    }
+
+    # Build node data
+    x_nodes = []
+    y_nodes = []
+    texts = []
+    colors = []
+    sizes = []
+
+    for agent in agent_states:
+        role = agent["role"]
+        if role in positions:
+            x, y = positions[role]
+            x_nodes.append(x)
+            y_nodes.append(y)
+
+            rec = agent.get("recommendation", "hold").lower()
+            color = rec_colors.get(rec, "#ffaa00")
+            colors.append(color)
+            sizes.append(60)
+
+            # Node text: emoji + name + recommendation
+            text = f"{agent['emoji']} {agent['name']}<br>{rec.upper()}"
+            texts.append(text)
+
+    # Build edge lines
+    # All 4 nodes connected: Macro-Quant, Macro-PM, Quant-Risk, Risk-PM, Macro-Risk, Quant-PM
+    # 6 edges total for a complete graph
+    role_to_idx = {agent["role"]: i for i, agent in enumerate(agent_states) if agent["role"] in positions}
+
+    x_edges = []
+    y_edges = []
+    edge_colors = []
+
+    # Define all edges (complete graph)
+    edge_pairs = [
+        ("Macro", "Quant"),
+        ("Macro", "PM"),
+        ("Macro", "Risk"),
+        ("Quant", "Risk"),
+        ("Quant", "PM"),
+        ("Risk", "PM"),
+    ]
+
+    for role1, role2 in edge_pairs:
+        if role1 in role_to_idx and role2 in role_to_idx:
+            idx1 = role_to_idx[role1]
+            idx2 = role_to_idx[role2]
+
+            x1, y1 = positions[role1]
+            x2, y2 = positions[role2]
+
+            # Determine edge color based on agreement
+            rec1 = agent_states[idx1].get("recommendation", "hold").lower()
+            rec2 = agent_states[idx2].get("recommendation", "hold").lower()
+
+            if "veto" in rec1 or "veto" in rec2:
+                edge_color = "#ff0000"
+            elif rec1 == rec2:
+                edge_color = "#00ff88"
+            else:
+                edge_color = "#4a4a6a"
+
+            # Add line segment (with None to separate)
+            x_edges.extend([x1, x2, None])
+            y_edges.extend([y1, y2, None])
+            edge_colors.append(edge_color)
+
+    # Create figure
+    fig = go.Figure()
+
+    # Add edges
+    fig.add_trace(go.Scatter(
+        x=x_edges,
+        y=y_edges,
+        mode="lines",
+        line=dict(color="#4a4a6a", width=1),
+        hoverinfo="skip",
+        showlegend=False,
+    ))
+
+    # Add nodes
+    fig.add_trace(go.Scatter(
+        x=x_nodes,
+        y=y_nodes,
+        mode="markers+text",
+        marker=dict(
+            size=sizes,
+            color=colors,
+            line=dict(color="#1a1a2e", width=2),
+        ),
+        text=texts,
+        textposition="middle center",
+        textfont=dict(size=10, color="#1a1a2e"),
+        hoverinfo="text",
+        showlegend=False,
+    ))
+
+    # Add consensus annotation at center
+    if consensus:
+        level = consensus.get("level", "")
+        strength = consensus.get("strength", 0)
+        fig.add_annotation(
+            x=0.5,
+            y=0.5,
+            text=f"{level}<br>{strength:.0%}",
+            showarrow=False,
+            font=dict(size=11, color="#8892b0"),
+            bgcolor="rgba(26, 26, 46, 0.9)",
+            bordercolor="#1e3a5f",
+            borderwidth=1,
+        )
+
+    # Layout
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        height=300,
+        margin=dict(l=10, r=10, t=10, b=10),
+        xaxis=dict(visible=False, range=[-0.2, 1.2]),
+        yaxis=dict(visible=False, range=[-0.2, 1.2]),
+    )
+
+    return fig
+
+
+def render_market_chart_with_indicators(
+    market_data: dict,
+    current_step: int,
+    selected_asset: str = "BTC"
+) -> go.Figure:
+    """Render single-asset market chart with SMA indicators.
+
+    Args:
+        market_data: Dict mapping symbol -> DataFrame
+        current_step: Current simulation step
+        selected_asset: Asset to display
+
+    Returns:
+        Plotly Figure with price and SMA overlays
+    """
+    fig = go.Figure()
+
+    if selected_asset not in market_data:
+        return fig
+
+    df = market_data[selected_asset]
+    step = current_step if current_step > 0 else len(df)
+    display_df = df.iloc[:step] if step < len(df) else df
+
+    # Asset colors
+    asset_colors = {
+        "BTC": "#f7931a",
+        "ETH": "#627eea",
+        "SOL": "#00ffa3",
+        "BNB": "#f3ba2f",
+        "XRP": "#00aae4",
+    }
+    color = asset_colors.get(selected_asset, "#00d4ff")
+
+    # Main price line
+    fig.add_trace(go.Scatter(
+        x=display_df["date"],
+        y=display_df["close"],
+        name=f"{selected_asset} Price",
+        line=dict(color=color, width=2),
+    ))
+
+    # SMA-7 overlay
+    if "sma_7" in display_df.columns:
+        fig.add_trace(go.Scatter(
+            x=display_df["date"],
+            y=display_df["sma_7"],
+            name="SMA-7",
+            line=dict(color="#ffaa00", width=1, dash="dash"),
+        ))
+
+    # SMA-30 overlay
+    if "sma_30" in display_df.columns:
+        fig.add_trace(go.Scatter(
+            x=display_df["date"],
+            y=display_df["sma_30"],
+            name="SMA-30",
+            line=dict(color="#ff6600", width=1, dash="dash"),
+        ))
+
+    # Layout with range selector
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(10,10,15,0.8)",
+        height=350,
+        margin=dict(l=10, r=10, t=30, b=10),
+        legend=dict(orientation="h", y=1.1),
+        yaxis_title="Price (USD)",
+        xaxis=dict(
+            rangeselector=dict(
+                buttons=list([
+                    dict(count=7, label="7d", step="day", stepmode="backward"),
+                    dict(count=30, label="30d", step="day", stepmode="backward"),
+                    dict(count=90, label="90d", step="day", stepmode="backward"),
+                    dict(step="all", label="All"),
+                ])
+            ),
+        ),
+    )
+
+    return fig
+
+
+def render_dao_vote_chart(proposals: list[dict]) -> go.Figure:
+    """Render DAO vote distribution as horizontal bar chart.
+
+    Args:
+        proposals: List of proposal dicts with votes_for, votes_against, title
+
+    Returns:
+        Plotly Figure with vote bars
+    """
+    # Filter to active and recently resolved (last 5)
+    recent = proposals[-5:] if len(proposals) > 5 else proposals
+    if not recent:
+        return go.Figure()
+
+    # Prepare data
+    titles = [p["title"][:30] + "..." if len(p["title"]) > 30 else p["title"] for p in recent]
+    votes_for = [p["votes_for"] for p in recent]
+    votes_against = [p["votes_against"] for p in recent]
+
+    fig = go.Figure()
+
+    # Green bars for votes_for
+    fig.add_trace(go.Bar(
+        y=titles,
+        x=votes_for,
+        name="For",
+        orientation="h",
+        marker=dict(color="#00ff88"),
+    ))
+
+    # Red bars for votes_against
+    fig.add_trace(go.Bar(
+        y=titles,
+        x=votes_against,
+        name="Against",
+        orientation="h",
+        marker=dict(color="#ff4444"),
+    ))
+
+    # Approval threshold line (60%)
+    max_votes = max(max(votes_for, default=0), max(votes_against, default=0))
+    threshold = max_votes * 0.6 if max_votes > 0 else 60
+    fig.add_vline(
+        x=threshold,
+        line_dash="dash",
+        line_color="#ffaa00",
+        annotation_text="60% threshold",
+    )
+
+    # Layout
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(10,10,15,0.8)",
+        height=250,
+        margin=dict(l=10, r=10, t=30, b=10),
+        barmode="stack",
+        legend=dict(orientation="h", y=1.1),
+        xaxis_title="Votes",
+    )
+
+    return fig
+
+
+def render_progress_bar(progress: dict) -> str:
+    """Render simulation progress bar as HTML.
+
+    Args:
+        progress: Dict with current_step, total_steps, progress_pct, current_date, step_size
+
+    Returns:
+        HTML string with progress bar
+    """
+    current = progress.get("current_step", 0)
+    total = progress.get("total_steps", 1)
+    pct = progress.get("progress_pct", 0)
+    date = progress.get("current_date", "N/A")
+    step_size = progress.get("step_size", "daily")
+
+    return f"""
+    <div class="progress-container">
+        <div class="progress-text">
+            <span>Step {current}/{total} — {date} ({step_size})</span>
+            <span>{pct:.1f}%</span>
+        </div>
+        <div class="progress-bar-track">
+            <div class="progress-bar-fill" style="width: {pct}%;"></div>
+        </div>
+    </div>
+    """
+
+
+def render_veto_banner(veto_reason: str) -> str:
+    """Render veto alert banner as HTML.
+
+    Args:
+        veto_reason: Reason for veto
+
+    Returns:
+        HTML string with pulsing red banner
+    """
+    return f"""
+    <div class="veto-banner">
+        🚨 VETO: {veto_reason}
+    </div>
+    """
+
+
+def render_secondary_metrics(metrics: dict) -> str:
+    """Render secondary metrics row as HTML.
+
+    Args:
+        metrics: Portfolio metrics dict with sortino, calmar_ratio, var_95, alpha, etc.
+
+    Returns:
+        HTML string with metric chips
+    """
+    sortino = metrics.get("sortino", 0)
+    calmar = metrics.get("calmar_ratio", 0)
+    var_95 = metrics.get("var_95", 0)
+    alpha = metrics.get("alpha", 0)
+    benchmark_pnl = metrics.get("benchmark_pnl_pct", 0)
+    volatility = metrics.get("volatility_ann", 0)
+
+    return f"""
+    <div class="secondary-metrics">
+        <div class="mini-metric">
+            <div class="label">Sortino</div>
+            <div>{sortino:.2f}</div>
+        </div>
+        <div class="mini-metric">
+            <div class="label">Calmar</div>
+            <div>{calmar:.2f}</div>
+        </div>
+        <div class="mini-metric">
+            <div class="label">VaR 95%</div>
+            <div>{var_95:.2f}%</div>
+        </div>
+        <div class="mini-metric">
+            <div class="label">Alpha</div>
+            <div>{alpha:.2f}%</div>
+        </div>
+        <div class="mini-metric">
+            <div class="label">Benchmark PnL</div>
+            <div>{benchmark_pnl:+.1f}%</div>
+        </div>
+        <div class="mini-metric">
+            <div class="label">Volatility</div>
+            <div>{volatility:.1f}%</div>
+        </div>
+    </div>
+    """

@@ -224,6 +224,73 @@ MAIN_CSS = """
     #MainMenu {visibility: hidden;}
     footer {visibility: hidden;}
     header {visibility: hidden;}
+
+    /* Hive graph container */
+    .hive-graph {
+        background: linear-gradient(145deg, #0a0a1a, #0d1b2a);
+        border: 1px solid #1e3a5f;
+        border-radius: 10px;
+        padding: 0.5rem;
+    }
+
+    /* Progress bar */
+    .progress-container {
+        background: rgba(26, 26, 46, 0.6);
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .progress-bar-track {
+        background: #1a1a2e;
+        border-radius: 4px;
+        height: 8px;
+        overflow: hidden;
+        margin-top: 0.3rem;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        background: linear-gradient(90deg, #00d4ff, #00ff88);
+        transition: width 0.5s ease;
+    }
+
+    .progress-text {
+        font-size: 0.75rem;
+        color: #8892b0;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    /* Veto banner (override event-banner for veto) */
+    .veto-banner {
+        background: linear-gradient(135deg, #2a0a0a, #1a0a0a);
+        border: 2px solid #ff4444;
+        border-radius: 8px;
+        padding: 0.8rem;
+        margin-bottom: 1rem;
+        text-align: center;
+        animation: pulse 2s infinite;
+        color: #ff4444;
+        font-weight: bold;
+    }
+
+    /* Agent allocation mini-bars in agent cards */
+    .agent-allocations {
+        display: flex;
+        gap: 4px;
+        margin-top: 0.3rem;
+        flex-wrap: wrap;
+    }
+
+    .alloc-chip {
+        font-size: 0.65rem;
+        padding: 1px 6px;
+        border-radius: 4px;
+        background: rgba(0, 212, 255, 0.15);
+        color: #00d4ff;
+    }
 </style>
 """
 
